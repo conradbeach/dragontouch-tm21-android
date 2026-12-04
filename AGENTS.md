@@ -224,6 +224,12 @@ Not done: re-enabling wallpapers safely would mean a product-partition RRO (prod
 take precedence over vendor ones) setting only `config_enableWallpaperService=true`. That needs
 `aapt2` to build and a reflash of `super`. The owner decided wallpapers weren't needed.
 
+### Removed apps
+
+- YouTube: `pm uninstall --user 0 com.google.android.youtube` (the owner doesn't want it; also
+  frees ~70 MB of RAM). Restore with `cmd package install-existing com.google.android.youtube`.
+  Removal lives in `/data`, so it returns after a wipe.
+
 ### Play Protect
 
 The build uses public test keys, so the device is uncertified. If the Play Store complains,
