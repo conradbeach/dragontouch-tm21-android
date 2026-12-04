@@ -1,0 +1,6 @@
+# Corrects the rotated touchscreen digitizer; see touchrotate.c.
+service touchrotate /system/bin/touchrotate
+    class core
+    user root
+    group root input uhid
+    seclabel u:r:phhsu_daemon:s0
