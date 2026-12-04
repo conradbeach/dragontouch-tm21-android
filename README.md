@@ -40,6 +40,7 @@ If you're an AI agent, or you want every command and number, read [AGENTS.md](AG
 | Touches landed in the wrong places | The touchscreen reports its axes rotated 90°; the stock firmware corrected this with custom Android code the generic image doesn't have | `touchrotate`: a 3 KB program that rotates touch coordinates before Android sees them |
 | No on-screen keyboard | The built-in infrared remote receiver identifies as a full keyboard | Turned on "show on-screen keyboard while a physical keyboard is connected" |
 | Setup screens in Azerbaijani | An accidental tap in the language picker (made worse by the touch problem) | Switched the language back |
+| Settings opened on one page with a black left half | The tablet-style two-pane Settings layout doesn't draw its left (menu) pane on this hardware | Turned off the two-pane layout with a feature flag |
 | Photo screensaver showed "No photos" | The built-in photo screensaver is never asked for storage permission | Granted it over adb; photos now arrive from a phone via LocalSend |
 | No auto-rotate | Android finds no sensors | Not fixed. Orientation can be set by hand or with a rotation app |
 | Wallpapers "disabled by admin" | The stock firmware switches off Android's wallpaper service | Not fixed (not needed). Don't use phh's "disable vendor overlay" switch; see AGENTS.md |

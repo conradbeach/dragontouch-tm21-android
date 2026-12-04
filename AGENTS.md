@@ -224,6 +224,14 @@ Not done: re-enabling wallpapers safely would mean a product-partition RRO (prod
 take precedence over vendor ones) setting only `config_enableWallpaperService=true`. That needs
 `aapt2` to build and a reflash of `super`. The owner decided wallpapers weren't needed.
 
+### Settings opened on a sub-page with a black left half
+
+Android 12L's two-pane Settings (activity embedding) put the homepage in the left half
+(bounds 0–960) and a sub-page in the right half; the left pane never rendered (solid black),
+and Back from the sub-page closed Settings, so the main menu was unreachable. Fix (as root,
+persists across reboots; `/data`): `setprop persist.sys.fflag.override.settings_support_large_screen false`
+then `am force-stop com.android.settings`. Settings now opens full-screen on its main list.
+
 ### Photo-frame screensaver
 
 The tablet is mainly a photo frame. Setup (all in `/data`, reapply after a wipe):
