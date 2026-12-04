@@ -230,6 +230,10 @@ HAL uses). Tested first by bind-mounting it over the vendor file and restarting 
 written into the vendor image (0644, 0:0, `u:object_r:vendor_configs_file:s0`). The mir3da
 driver itself exposes no orientation control in sysfs.
 
+The light sensor registers too, but adaptive brightness didn't respond to changing light when
+the owner tried it, so brightness is manual (`screen_brightness_mode 0`). Not investigated:
+`dumpsys display` showed `mAmbientLuxValid=false` with the vendor's auto-brightness curve loaded.
+
 Auto-rotate is on (`accelerometer_rotation 1`). Before this fix the display once switched to
 portrait by itself (`user_rotation` became 3 with auto-rotate off) after the screensaver ran;
 the cause was not found.
