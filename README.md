@@ -12,8 +12,10 @@ If you're an AI agent, or you want every command and number, read [AGENTS.md](AG
 - **Android 12.1**, from phh's generic system image (GSI) for Project Treble devices:
   release v416, the `arm32_binder64` "gogapps" build. It includes Google's lightweight Go
   apps and the Play Store, which suits the tablet's 2 GB of RAM.
-- **The original hardware drivers and kernel.** Only the Android system on top was replaced.
-- **A tiny touchscreen fix** (`touchrotate/`) that starts at boot. See below.
+- **The original hardware drivers and kernel.** Only the Android system on top was replaced,
+  plus one corrected sensor config file.
+- **A tiny touchscreen fix** (`touchrotate/`) that starts at boot, and a **sensor fix**
+  (`sensors/`) for auto-rotate. See below.
 
 ## How it went, in short
 
@@ -42,7 +44,7 @@ If you're an AI agent, or you want every command and number, read [AGENTS.md](AG
 | Setup screens in Azerbaijani | An accidental tap in the language picker (made worse by the touch problem) | Switched the language back |
 | Settings opened on one page with a black left half | The tablet-style two-pane Settings layout doesn't draw its left (menu) pane on this hardware | Turned off the two-pane layout with a feature flag |
 | Photo screensaver showed "No photos" | The built-in photo screensaver is never asked for storage permission | Granted it over adb; photos now arrive from a phone via LocalSend |
-| No auto-rotate | Android finds no sensors | Not fixed. Orientation can be set by hand or with a rotation app |
+| No auto-rotate | Android's security policy blocked the sensor service from talking to Android 12; once fixed, the accelerometer was mounted 180° off | Added one security-policy rule, and flipped two axes in the vendor's accelerometer config |
 | Wallpapers "disabled by admin" | The stock firmware switches off Android's wallpaper service | Not fixed (not needed). Don't use phh's "disable vendor overlay" switch; see AGENTS.md |
 
 ## If you have a similar tablet

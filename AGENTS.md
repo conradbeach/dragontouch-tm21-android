@@ -112,8 +112,11 @@ GitHub lists no digest; size 735734084 matched and `xz` integrity passed.
 | `…-gogapps.img` (1905778688 B) | `2f7439a72d4a6cb2ef4805be2882515c9adfe11ade6b2537ebf9c26b719519a4` |
 | stock `vendor.img` (from backup `super.img`) | `9b5aec36f916f6625cc756363fdc3ca563f4abae6b18f1b15c97c38f07978a48` |
 | `system-touchrotate.img` (GSI + touchrotate) | `920f04ae402911c27143df295d13ae293979809998af8d8cb8d5f8a38f0118fb` |
-| `super_touchrotate.raw` (currently flashed) | `733da7aca0016869ca09474184dbb33a8e2fb7ac30f69d71e613c82d0111cbc1` |
+| `super_touchrotate.raw` (superseded) | `733da7aca0016869ca09474184dbb33a8e2fb7ac30f69d71e613c82d0111cbc1` |
 | `touchrotate` binary | `f3045a725f0163fac422900bca21e7add7dae8f19b5cc0bf2a5e9fd0954d9ae2` |
+| `system-sensors.img` (GSI + touchrotate + sensors policy) | `20d67b230352914be1d00ac7b3197b9f22dc6fdc2872bff74c2747102b79d95f` |
+| `vendor-sensors.img` (stock vendor + `sensors/gsensor.cfg`) | `f57f7eb62cfb0ad21a9c6e7e44baf2a8299de8f09394d9e5cc4a8f9c7291b08d` |
+| `super_sensors.raw` (**currently flashed**) | `e147e9b6778059490bddf50c4fed8cc951f61a53626237fdb83649e47bc4ff10` |
 
 Its `/system/etc/init/config/skip_mount.cfg` lists `/product`, so dropping the `product`
 logical partition is fine. Wesbos's unit booted the vanilla v416 build; this unit boots
@@ -123,7 +126,7 @@ gogapps. Both are `ab` images and boot fine on this non-A/B device.
 
 ```sh
 lpunpack -p vendor super.img stock/          # stock vendor from the backup
-G=system-touchrotate.img; V=stock/vendor.img
+G=system-sensors.img; V=vendor-sensors.img   # current images; see the fixes below
 lpmake --device-size 2147483648 --metadata-size 65536 --metadata-slots 2 \
   --super-name super --alignment 1048576 --group sb:2139095040 \
   --partition system:readonly:$(stat -c %s $G):sb --image system=$G \
@@ -191,13 +194,45 @@ product ID.
 - The setup wizard locks rotation (`ro.setupwizard.rotation_locked=true`); orientation tests
   only work after setup.
 
-### Sensors: none
+### No sensors → SELinux rule + `sensors/`
 
-`dumpsys sensorservice` → "No Sensors on the device" (accelerometer `mir3da`, light sensor
-`pt3r850-lsensor` exist as input devices). Wesbos fixed the same thing on another A133 by
-appending a sensors CIL snippet to `/system/system_ext/etc/selinux/system_ext_sepolicy.cil`;
-not done here. Manual rotation: `settings put system accelerometer_rotation 0` then
-`settings put system user_rotation 0|1|2|3` (left at 0, landscape), or a Play Store rotation app.
+`dumpsys sensorservice` reported "No Sensors on the device" although the vendor HAL
+(`android.hardware.sensors@2.0-service`, domain `hal_sensors_default`) was running. The blocking
+denial: `avc: denied { use } … scontext=u:r:hal_sensors_default:s0 tcontext=u:r:system_server:s0 tclass=fd`
+(the Sensors 2.0 HAL can't use the shared-memory fd system_server passes it; the Android 10
+vendor policy predates this). Other denials (`sysfs_sound` search/read, `default_prop` read,
+`system_prop` set for `sys.sensors`) don't stop the sensors and were left alone.
+
+Fix: append `sensors/sensors-sepolicy.cil` to `/system/system_ext/etc/selinux/system_ext_sepolicy.cil`
+in the system image (0644, 0:0, `u:object_r:system_file:s0`). The type is re-declared there the
+same way phh's own policy re-declares vendor types (init compiles with `secilc -m`, which allows
+duplicate declarations). The vendor ships no precompiled policy matching this GSI, so init always
+compiles at boot and picks up the change.
+
+Validated before flashing, on the device:
+- `/system/bin/secilc` with init's arguments reproduced the live policy byte-for-byte in size
+  (607738), and the modified policy compiled too:
+  ```sh
+  secilc /system/etc/selinux/plat_sepolicy.cil -m -M true -G -N -c 30 \
+    /system/etc/selinux/mapping/29.0.cil /system/etc/selinux/mapping/29.0.compat.cil \
+    <system_ext_sepolicy.cil> /system/system_ext/etc/selinux/mapping/29.0.compat.cil \
+    /vendor/etc/selinux/plat_pub_versioned.cil /vendor/etc/selinux/vendor_sepolicy.cil \
+    -o out.policy -f /dev/null
+  ```
+- `load_policy out.policy`, `setenforce 1`, restart the HAL and framework → both sensors
+  registered (`Mi3da 3-axis Accelerometer`, `pt3r850 light sensor`).
+
+Auto-rotate then turned the screen upside down in every orientation: the accelerometer is 180°
+off from the display. The Allwinner HAL reads axis directions from `/vendor/etc/gsensor.cfg`,
+which lists `mir3da` **twice** with opposite settings. `sensors/gsensor.cfg` flips
+`gsensor_direct_x` and `gsensor_direct_y` in both entries (a 180° correction whichever one the
+HAL uses). Tested first by bind-mounting it over the vendor file and restarting the HAL; then
+written into the vendor image (0644, 0:0, `u:object_r:vendor_configs_file:s0`). The mir3da
+driver itself exposes no orientation control in sysfs.
+
+Auto-rotate is on (`accelerometer_rotation 1`). Before this fix the display once switched to
+portrait by itself (`user_rotation` became 3 with auto-rotate off) after the screensaver ran;
+the cause was not found.
 
 ### Wallpapers disabled — and a warning
 
