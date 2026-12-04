@@ -224,6 +224,28 @@ Not done: re-enabling wallpapers safely would mean a product-partition RRO (prod
 take precedence over vendor ones) setting only `config_enableWallpaperService=true`. That needs
 `aapt2` to build and a reflash of `super`. The owner decided wallpapers weren't needed.
 
+### Photo-frame screensaver
+
+The tablet is mainly a photo frame. Setup (all in `/data`, reapply after a wipe):
+
+- Photos arrive wirelessly via **LocalSend** (`org.localsend.localsend_app`, Play Store): open it
+  on the tablet, send from a phone on the same Wi-Fi. It saves to `Pictures/`, which MediaStore
+  indexes as the `Pictures` album.
+- Screensaver: AOSP PhotoTable package (`/system/product/app/PhotoTable`), **Photo Frame**
+  component (`com.android.dreams.phototable/.FlipperDream`), one photo at a time. Any touch
+  exits it. The other component, Photo Table (`.PhotoTableDream`), is interactive (drag/fling
+  photos) but scatters several at once; the owner preferred one at a time.
+- PhotoTable is never prompted for storage access and showed "No photos on the device" until
+  `pm grant com.android.dreams.phototable android.permission.READ_EXTERNAL_STORAGE`.
+- Albums are chosen per component in its settings activity (`.FlipperDreamSettings` /
+  `.PhotoTableDreamSettings`): **Pictures** is ticked for both.
+- `settings put secure screensaver_components com.android.dreams.phototable/com.android.dreams.phototable.FlipperDream`,
+  `screensaver_enabled 1`, `screensaver_activate_on_sleep 1` (start while powered; the tablet is
+  always on DC). Screen timeout is 60 s. The stock value pointed at
+  `com.android.deskclock/...Screensaver`, which doesn't exist on the GSI (its clock is
+  `com.google.android.deskclock`), so the screen simply turned off.
+- Start it manually for testing: `am start -n com.android.systemui/.Somnambulator`.
+
 ### Removed apps
 
 - YouTube: `pm uninstall --user 0 com.google.android.youtube` (the owner doesn't want it; also
