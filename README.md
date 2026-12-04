@@ -45,6 +45,7 @@ If you're an AI agent, or you want every command and number, read [AGENTS.md](AG
 | Settings opened on one page with a black left half | The tablet-style two-pane Settings layout doesn't draw its left (menu) pane on this hardware | Turned off the two-pane layout with a feature flag |
 | Photo screensaver showed "No photos" | The built-in photo screensaver is never asked for storage permission | Granted it over adb; photos now arrive from a phone via LocalSend |
 | No auto-rotate | Android's security policy blocked the sensor service from talking to Android 12; once fixed, the accelerometer was mounted 180° off | Added one security-policy rule, and flipped two axes in the vendor's accelerometer config |
+| Microphone hears nothing | Unknown: possibly damaged by a paper clip pushed into the mic hole while looking for the reset button, or never working on this calendar device | Not fixed (not needed) |
 | Wallpapers "disabled by admin" | The stock firmware switches off Android's wallpaper service | Not fixed (not needed). Don't use phh's "disable vendor overlay" switch; see AGENTS.md |
 
 ## If you have a similar tablet

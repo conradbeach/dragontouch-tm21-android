@@ -21,7 +21,7 @@ device unless marked as an assumption. Work done 2026-12-03.
 | Stock home app | `com.fujia.calendar`; OTA app `com.waophoto.fota` |
 | Root | Stock `adb shell` is **already root** (`uid=0`, context `u:r:su:s0`, `ro.debuggable=1`) |
 | `/data` | f2fs on `UDISK`, **not encrypted** (no `fileencryption`/`forceencrypt` in fstab; `ro.crypto.state=unsupported`) |
-| Hardware buttons | Power, volume up/down, reset hole next to the USB-C port (the other hole is not a button), 2 DC inputs |
+| Hardware buttons | Power, volume up/down, reset hole next to the USB-C port (the other hole is the microphone port, not a button), 2 DC inputs |
 
 ### Partitions (`/dev/block/by-name`, eMMC `mmcblk0`)
 
@@ -237,6 +237,24 @@ the owner tried it, so brightness is manual (`screen_brightness_mode 0`). Not in
 Auto-rotate is on (`accelerometer_rotation 1`). Before this fix the display once switched to
 portrait by itself (`user_rotation` became 3 with auto-rotate off) after the screensaver ran;
 the cause was not found.
+
+### Microphone: no signal
+
+Android lists `AUDIO_DEVICE_IN_BUILTIN_MIC` ("Built-In Mic", address `bottom`), and the codec
+(`sun50iw10-codec`, card 0) has one capture PCM. Gboard voice typing opens an input stream
+without errors (HAL routes to `IN_AMIC`, path `media-main-mic`, which only sets
+`ADCL Input MIC1 Boost Switch`=1), but no words are recognized.
+
+Raw capture bypassing Android, while the owner talked continuously:
+`tinycap … -D 0 -d 0 -c 2 -r 48000 -b 16 -T 15` with both MIC1 and MIC2 boost on,
+`MIC1/MIC2 gain volume` 31 (max), `ADC volume` 160. Both channels stayed at the noise floor
+(RMS ≈ 2–3 and ≈ 1 of 32767, peaks < 45). Recording path, HAL, kernel and mixer values are the
+stock vendor's, so a software cause is unlikely.
+
+Possible cause: during the hunt for the reset button the owner pushed a paper clip firmly into
+the hole that turned out to be the microphone port (it felt like hard plastic). The mic may
+have been damaged then, or it may never have worked or been fitted on this calendar device;
+not tested on stock firmware. The owner doesn't need a mic, so it was left as is.
 
 ### Wallpapers disabled — and a warning
 
